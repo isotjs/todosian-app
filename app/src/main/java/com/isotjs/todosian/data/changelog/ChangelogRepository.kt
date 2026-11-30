@@ -2,6 +2,7 @@ package com.isotjs.todosian.data.changelog
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
@@ -117,6 +118,7 @@ object ChangelogRepository {
             "Stars" -> Icons.Filled.Stars
             "Security" -> Icons.Filled.Security
             "Widgets" -> Icons.Filled.Widgets
+            "PlaylistAdd" -> Icons.AutoMirrored.Filled.PlaylistAdd
             else -> Icons.Filled.Info
         }
     }

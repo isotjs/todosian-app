@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +26,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -78,6 +75,8 @@ import com.isotjs.todosian.data.settings.TodoSort
 import com.isotjs.todosian.ui.components.TasksMetaEditor
 import com.isotjs.todosian.ui.components.TodoRow
 import com.isotjs.todosian.ui.components.TodoSheetMode
+import com.isotjs.todosian.ui.components.TodosianCategoryPickerSheet
+import com.isotjs.todosian.ui.components.TodosianCategoryRow
 import com.isotjs.todosian.ui.components.TodosianDimens
 import com.isotjs.todosian.ui.components.TodosianEmptyState
 import com.isotjs.todosian.ui.components.TodosianLoadingIndicator
@@ -139,7 +138,6 @@ fun CategoryScreen(
 
     val scope = rememberCoroutineScope()
     val todoSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val moveSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var sheetMode by remember { mutableStateOf<TodoSheetMode?>(null) }
     var sheetText by remember { mutableStateOf("") }
@@ -387,109 +385,57 @@ fun CategoryScreen(
         LaunchedEffect(moveTodoTarget) {
             viewModel.loadMoveTargets()
         }
-        ModalBottomSheet(
+        TodosianCategoryPickerSheet(
+            title = stringResource(R.string.category_move_title),
+            subtitle = stringResource(R.string.category_move_body),
+            categories = uiState.moveTargets,
+            categoryKey = { it.uri.toString() },
+            categoryLabel = { it.title },
+            onCategoryClick = { target ->
+                val todo = moveTodoTarget
+                if (todo != null) {
+                    viewModel.moveTodo(todo, target.uri)
+                }
+                moveTodoTarget = null
+                showCopyOption = false
+            },
             onDismissRequest = {
                 moveTodoTarget = null
                 showCopyOption = false
             },
-            sheetState = moveSheetState,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.category_move_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.category_move_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val targets = uiState.moveTargets
-                when {
-                    targets == null -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            TodosianLoadingIndicator()
-                        }
-                    }
-
-                    targets.isEmpty() -> {
+            emptyText = stringResource(R.string.category_move_empty),
+            footer = if (uiState.moveTargets?.isNotEmpty() == true) {
+                {
+                    TextButton(onClick = { showCopyOption = !showCopyOption }) {
                         Text(
-                            text = stringResource(R.string.category_move_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = if (showCopyOption) {
+                                stringResource(R.string.category_copy_hide)
+                            } else {
+                                stringResource(R.string.category_copy_show)
+                            },
                         )
                     }
-
-                    else -> {
-                        targets.forEach { target ->
-                            ListItem(
-                                headlineContent = { Text(text = target.title) },
-                                leadingContent = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Folder,
-                                        contentDescription = null,
-                                    )
-                                },
-                                modifier = Modifier.clickable {
+                    if (showCopyOption) {
+                        uiState.moveTargets?.forEach { target ->
+                            TodosianCategoryRow(
+                                title = target.title,
+                                icon = Icons.Outlined.ContentCopy,
+                                onClick = {
                                     val todo = moveTodoTarget
                                     if (todo != null) {
-                                        viewModel.moveTodo(todo, target.uri)
+                                        viewModel.copyTodo(todo, target.uri)
                                     }
                                     moveTodoTarget = null
                                     showCopyOption = false
                                 },
                             )
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        TextButton(onClick = { showCopyOption = !showCopyOption }) {
-                            Text(
-                                text = if (showCopyOption) {
-                                    stringResource(R.string.category_copy_hide)
-                                } else {
-                                    stringResource(R.string.category_copy_show)
-                                },
-                            )
-                        }
-
-                        if (showCopyOption) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            targets.forEach { target ->
-                                ListItem(
-                                    headlineContent = { Text(text = target.title) },
-                                    leadingContent = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.ContentCopy,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    modifier = Modifier.clickable {
-                                        val todo = moveTodoTarget
-                                        if (todo != null) {
-                                            viewModel.copyTodo(todo, target.uri)
-                                        }
-                                        moveTodoTarget = null
-                                        showCopyOption = false
-                                    },
-                                )
-                            }
-                        }
                     }
                 }
-            }
-        }
+            } else {
+                null
+            },
+        )
     }
 
     Scaffold(

@@ -36,6 +36,15 @@
         "description": "Pick grid or list categories, compact todo rows, and the view Todosian opens on launch."
       },
       {
+        "icon": "PlaylistAdd",
+        "title": "Quick Add From Home",
+        "description": "Add a task right on the Home screen, without opening a note. Send it to a default category, or choose one each time.",
+        "contributor": {
+          "name": "zoltanvi",
+          "url": "https://github.com/zoltanvi"
+        }
+      },
+      {
         "icon": "Widgets",
         "title": "Quick Add, Your Way",
         "description": "Point the add-task widget at a file so it opens ready to type instead of asking for a note every time.",
